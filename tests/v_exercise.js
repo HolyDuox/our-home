@@ -10,7 +10,7 @@ const { chromium } = require('playwright'); const { open, NASTY } = require('./c
   await p.evaluate(() => routineSheet()); await p.fill('#rn', ''); await p.evaluate(() => saveRoutine('')); ok(await p.evaluate(() => D().routines.length) === 1, 'routine without a name rejected'); await p.evaluate(() => closeSheet());
   await p.evaluate(() => { routineSheet(); }); await p.fill('#rn', 'Couple jog'); await p.selectOption('#rt', 'Run'); await p.selectOption('#rw', 'both'); await p.fill('#rm', '30'); await p.evaluate(() => saveRoutine(''));
   // today's plan + Done
-  await p.evaluate(() => { st.xTab = 'week'; render(); }); let t = await txt(); ok(/Today's plan/.test(t) && /Leg day/.test(t), "today's plan shows the routine for today");
+  await p.evaluate(() => { st.xTab = 'week'; render(); }); let t = await txt(); ok(/Today's exercise/.test(t) && /Leg day/.test(t), "today's plan shows the routine for today");
   await p.evaluate(() => xDoRoutine(D().routines[0].id)); t = await txt(); ok(/Done ✓/.test(t) && /1\s*workout/.test(t), 'Done logs a workout and counts it');
   // log via form, with comma decimal and feel
   await p.evaluate(() => workoutSheet()); await p.selectOption('#wr', await p.evaluate(() => D().routines[1].id)); ok(await p.inputValue('#wt') === 'Couple jog' && await p.inputValue('#ww') === 'both', 'picking a routine fills the form');

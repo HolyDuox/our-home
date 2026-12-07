@@ -562,7 +562,7 @@ function sheet(html) { document.getElementById('sheet').innerHTML = `<div class=
   hydrateImgs();
   const f = document.querySelector('.sheet input:not([type=date]):not([type=file]),.sheet textarea'); if (f && !f.value) setTimeout(() => f.focus(), 250); }
 function closeSheet() { document.getElementById('sheet').innerHTML = ''; if (SYNC.pendingRender) { SYNC.pendingRender = false; render(); } }
-const APP_VERSION = '2026.11.28-b';
+const APP_VERSION = '2026.12.07-a';
 const val = id => (document.getElementById(id)?.value ?? '').trim();
 // numbers typed with a comma: "5,5" -> 5.5 (decimal comma), "1,000" / "12,500.50" -> thousands
 const toNum = t => { t = String(t ?? '').trim().replace(/\s|RM/gi, ''); if (/^-?\d+,\d{1,2}$/.test(t) || /^-?\d+,\d{4,}$/.test(t)) t = t.replace(',', '.'); else t = t.replace(/,/g, ''); return parseFloat(t); };
@@ -605,6 +605,7 @@ function vHome() {
   ${kidsTodayCard()}
   <h2>Today</h2>
   ${todayTasks.length ? `<div class="list">${todayTasks.map(taskRow).join('')}</div>` : `<div class="card empty">Nothing due today. <span class="tlink" onclick="taskSheet()">Add a task</span></div>`}
+  ${homeExercise()}
   <h2>Coming up</h2>
   ${upcoming.length ? `<div class="list">${upcoming.map(u => `<div class="item"><div class="grow"><div class="t">${esc(u.title)}</div><div class="s">${u.kind} · ${fmtDate(u.date, {weekday:'short', day:'numeric', month:'short'})}</div></div>${u.amount ? `<b>${RM(u.amount)}</b>` : ''}</div>`).join('')}</div>`
     : `<div class="card empty">Nothing in the next 2 weeks.</div>`}
@@ -2291,6 +2292,14 @@ function vExercise() {
   const tabs = `<div class="chips" style="margin-bottom:12px">${[['week', '📅 This week'], ['routines', '📋 Routines'], ['goals', '🎯 Goals'], ['body', '⚖️ Body']].map(([k, l]) => `<button class="chip ${tab === k ? 'on' : ''}" onclick="st.xTab='${k}';render()">${l}</button>`).join('')}</div>`;
   return `<h1>Exercise 💪</h1><p class="sub">Our routines, workouts and the training we want to do.</p>${tabs}${tab === 'routines' ? vRoutines() : tab === 'goals' ? vFitGoals() : tab === 'body' ? vBody() : vXWeek()}`;
 }
+function xTodayRows() { const t = todayISO(), dow = new Date(t + 'T00:00').getDay(), logs = D().workouts || [];
+  const todays = (D().routines || []).filter(r => (r.days || []).includes(dow)), done = r => logs.some(x => x.date === t && x.routineId === r.id);
+  return todays.map(r => `<div class="item ${done(r) ? 'done' : ''}"><div class="ico">${xIcon(r.type)}</div><div class="grow" onclick="routineSheet('${r.id}')"><div class="t">${esc(r.name)}</div><div class="s">${esc(xWho(r.who))}${r.minutes ? ' · ' + r.minutes + ' min' : ''}</div></div>
+    ${done(r) ? '<span class="pill good">Done ✓</span>' : `<button class="btn soft sm" onclick="event.stopPropagation();xDoRoutine('${r.id}')">Done</button>`}</div>`); }
+function homeExercise() { if (!(D().routines || []).length) return '';
+  const rows = xTodayRows();
+  return `<h2 class="row" style="justify-content:space-between">Today's exercise <span class="tlink" style="font-size:14px;font-weight:500" onclick="st.xTab='week';go('more','Exercise')">See all ›</span></h2>
+  ${rows.length ? `<div class="list">${rows.join('')}</div>` : `<div class="card empty">Rest day, no routine planned today 🧘</div>`}`; }
 function vXWeek() {
   const t = todayISO(), ws = xWeekStart(t), days = Array.from({length: 7}, (_, i) => addDaysISO(ws, i)), logs = D().workouts;
   const wk = logs.filter(x => x.date >= ws && x.date <= days[6]);
@@ -2304,8 +2313,7 @@ function vXWeek() {
     return `<div style="text-align:center;flex:1"><div class="muted" style="font-size:12px">${DOW[new Date(d + 'T00:00').getDay()]}</div><div style="font-weight:${d === t ? 800 : 500};${d === t ? 'color:var(--accent)' : ''}">${+d.slice(8)}</div>
     <div style="display:flex;gap:3px;justify-content:center;height:8px;margin-top:3px">${a ? '<i style="width:7px;height:7px;border-radius:50%;background:var(--accent)"></i>' : ''}${b ? '<i style="width:7px;height:7px;border-radius:50%;background:#e57fa5"></i>' : ''}</div></div>`; }).join('')}</div>
     <div class="muted" style="font-size:12px;margin-top:8px;text-align:center"><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent)"></i> ${esc(S().nameA)} &nbsp; <i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#e57fa5"></i> ${esc(S().nameB)}</div></div>
-  ${todays.length ? `<h2>Today's plan</h2><div class="list">${todays.map(r => `<div class="item ${doneToday(r) ? 'done' : ''}"><div class="ico">${xIcon(r.type)}</div><div class="grow" onclick="routineSheet('${r.id}')"><div class="t">${esc(r.name)}</div><div class="s">${esc(xWho(r.who))}${r.minutes ? ' · ' + r.minutes + ' min' : ''}</div></div>
-    ${doneToday(r) ? '<span class="pill good">Done ✓</span>' : `<button class="btn soft sm" onclick="xDoRoutine('${r.id}')">Done</button>`}</div>`).join('')}</div>` : ''}
+  ${todays.length ? `<h2>Today's exercise</h2><div class="list">${xTodayRows().join('')}</div>` : ''}
   <h2>Recent workouts</h2><div class="list">${recent.map(x => `<div class="item" onclick="workoutSheet('${x.id}')"><div class="ico">${xIcon(x.type)}</div><div class="grow"><div class="t">${esc(x.title || x.type)}</div>
     <div class="s">${[fmtDate(x.date, {weekday: 'short', day: 'numeric', month: 'short'}), xWho(x.who), Number(x.minutes) > 0 ? x.minutes + ' min' : '', Number(x.km) > 0 ? x.km + ' km' : '', x.feel > 0 ? '⭐'.repeat(Math.min(5, x.feel)) : ''].filter(Boolean).map(esc).join(' · ')}</div>${x.note ? `<div class="s">${esc(x.note)}</div>` : ''}</div></div>`).join('') || '<div class="empty">No workouts logged yet. Tap + Log workout after you train.</div>'}</div>
   <button class="fab" onclick="workoutSheet()">+ Log workout</button>`;

@@ -1,0 +1,17 @@
+const { chromium } = require('playwright'); const { open, NASTY } = require('./common');
+(async () => { const b = await chromium.launch(); const { p, errs } = await open(b); let f = 0; const ok = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) f++; };
+  const txt = () => p.evaluate(() => document.getElementById('app').innerText);
+  await p.evaluate(() => { D().routines = []; go('home'); render(); });
+  ok(!/Today's exercise/.test(await txt()), 'no card when there are no routines');
+  await p.evaluate(n => { const dow = new Date(todayISO() + 'T00:00').getDay(); D().routines = [{id: 'r1', name: n, type: 'Gym', who: 'both', days: [dow], minutes: 45}, {id: 'r2', name: 'Swim', type: 'Swim', who: 'A', days: [(dow + 1) % 7]}]; D().workouts = []; go('home'); render(); }, NASTY[0]);
+  let t = await txt(); const i = t.indexOf('Today\n'), e = t.indexOf("Today's exercise"), c = t.indexOf('Coming up');
+  ok(i >= 0 && i < e && e < c, `card sits between Today and Coming up (${i} < ${e} < ${c})`);
+  ok(t.includes(`Adam's "toy"`) && !t.slice(e, c).includes('Swim'), "shows today's routine only, not tomorrow's");
+  await p.click('.item:has-text("toy") button:has-text("Done")'); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => D().workouts.length === 1 && st.tab === 'home'), 'Done logs a workout and stays on Home');
+  ok(/Done ✓/.test(await txt()), 'shows Done ✓');
+  await p.evaluate(() => { D().routines.forEach(r => r.days = [(new Date(todayISO() + 'T00:00').getDay() + 3) % 7]); render(); });
+  ok(/Rest day/.test(await txt()), 'rest-day message when nothing is planned today');
+  await p.click('h2:has-text("Today\x27s exercise") .tlink'); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => st.tab === 'more' && /Exercise 💪/.test(document.getElementById('app').innerText)), 'See all opens Exercise: ' + await p.evaluate(() => st.tab + '/' + st.more));
+  console.log(errs, f ? 'FAILED' : 'ALL OK'); await b.close(); })();
