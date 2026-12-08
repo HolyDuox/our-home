@@ -68,3 +68,6 @@ Found + fixed: (1) a repeating event starting more than ~2 years ahead did not s
 
 ## Home: Today's exercise (2026-12-07, v2026.12.07-a)
 Home shows today's routines between Today and Coming up, with Done buttons and a rest-day note; Exercise heading renamed Today's plan -> Today's exercise. New test zz_homex.js. Full suite: 0 fails.
+
+## Birthdays (2026-12-08, v2026.12.08-a)
+Repeat gets a separate 🎂 Birthday option (Every year kept), with Whose birthday + optional birth year. A collapsible Birthdays list under the calendar shows birthday events and kids' birth dates, soonest first, with the age they turn and days left. New test zz_bday.js (20 checks). Full suite: 0 fails.
