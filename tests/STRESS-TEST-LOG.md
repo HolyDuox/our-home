@@ -74,3 +74,7 @@ Repeat gets a separate 🎂 Birthday option (Every year kept), with Whose birthd
 
 ## Dates as dd/mm/yyyy (2026-12-10, v2026.12.10-a)
 Full dates now show as dd/mm/yyyy everywhere (weekday kept in front where used); short ones stay like '8 Dec'. Date boxes show dd/mm/yyyy over the phone's own format (US-format phones included); tapping still opens the phone picker; stored values unchanged. New test zz_dmy.js. Full suite: 0 fails.
+
+## Run 8 (2026-12-10, v2026.12.10-b)
+zz_stress5.js: every form with a date box (26 boxes, 22 forms) at 320px en-US light and 390px en-GB dark; cleared dates; no Invalid Date/NaN/undefined on any page; no sideways scroll; 1,500 events incl. 300 birthdays (~110 ms); birthday edge cases (today, unnamed/unborn/bad-date kids, bad birth year, weekly->birthday); Today's exercise not marked done by last week's log.
+Fixed: (1) date text was cut off / ran under the calendar icon in half-width boxes on small phones - smaller text on narrow screens and the whole box now opens the picker; (2) date boxes now switch to dd/mm/yyyy at once instead of a moment after a form opens. Full suite: 0 fails.
