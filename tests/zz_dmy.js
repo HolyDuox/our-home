@@ -1,0 +1,18 @@
+const { chromium } = require('playwright');
+(async () => { const b = await chromium.launch(); let f = 0; const ok = (c, m) => { console.log(c ? 'ok  ' : 'FAIL', m); if (!c) f++; };
+  const ctx = await b.newContext({ locale: 'en-US', viewport: {width: 390, height: 844}, deviceScaleFactor: 1 }); const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto('file:///mnt/project-files/family-app/index.html'); await p.evaluate(() => hideSplash());
+  ok(await p.evaluate(() => fmtDate('2026-12-08') === '08/12/2026'), 'default full date dd/mm/yyyy');
+  ok(await p.evaluate(() => fmtDate('2026-12-08', {weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'}) === 'Tue, 08/12/2026'), 'with weekday');
+  ok(await p.evaluate(() => fmtDate('2026-12-08', {day: 'numeric', month: 'short', year: '2-digit'}) === '08/12/26'), '2-digit year');
+  ok(await p.evaluate(() => fmtDate('bad') === 'No date' && fmtDate('') === ''), 'bad / empty dates safe');
+  await p.evaluate(() => { go('calendar'); eventSheet('2026-03-05'); }); await p.waitForTimeout(200);
+  ok(await p.$eval('#ed', i => i.parentNode.querySelector('.dtxt').textContent) === '05/03/2026', 'date box shows 05/03/2026 on an en-US phone');
+  await p.fill('#ed', '2027-11-30'); ok(await p.$eval('#ed', i => i.parentNode.querySelector('.dtxt').textContent) === '30/11/2027', 'updates when changed');
+  await p.evaluate(() => { document.getElementById('ed').value = '2028-02-29'; }); ok(await p.$eval('#ed', i => i.parentNode.querySelector('.dtxt').textContent) === '29/02/2028', 'updates when set by the app');
+  await p.selectOption('#erp', 'weekly'); ok(await p.$eval('#eu', i => i.parentNode.querySelector('.dtxt').textContent) === 'dd/mm/yyyy', 'empty box shows dd/mm/yyyy hint');
+  ok(await p.evaluate(() => val('ed')) === '2028-02-29', 'saved value unchanged (yyyy-mm-dd inside)');
+  ok(await p.evaluate(() => [...document.querySelectorAll('input[type=date]')].every(i => i.parentNode.classList.contains('dwrap'))), 'every date box wrapped');
+  await p.screenshot({path: '../dmy-sheet.png'});
+  ok(!errs.length, 'no errors ' + errs);
+  console.log(f ? 'FAILED' : 'ALL OK'); await b.close(); })();

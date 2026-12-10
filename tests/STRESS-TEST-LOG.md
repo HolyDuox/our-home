@@ -71,3 +71,6 @@ Home shows today's routines between Today and Coming up, with Done buttons and a
 
 ## Birthdays (2026-12-08, v2026.12.08-a)
 Repeat gets a separate 🎂 Birthday option (Every year kept), with Whose birthday + optional birth year. A collapsible Birthdays list under the calendar shows birthday events and kids' birth dates, soonest first, with the age they turn and days left. New test zz_bday.js (20 checks). Full suite: 0 fails.
+
+## Dates as dd/mm/yyyy (2026-12-10, v2026.12.10-a)
+Full dates now show as dd/mm/yyyy everywhere (weekday kept in front where used); short ones stay like '8 Dec'. Date boxes show dd/mm/yyyy over the phone's own format (US-format phones included); tapping still opens the phone picker; stored values unchanged. New test zz_dmy.js. Full suite: 0 fails.

@@ -49,6 +49,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 input,textarea,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);
   border-radius:16px;padding:13px 16px;width:100%;outline:none}
 input:focus,textarea:focus,select:focus{border-color:var(--accent)}
+.dwrap{position:relative;display:block}.dwrap input{color:transparent}.dwrap input::-webkit-datetime-edit{color:transparent}.dwrap input::-webkit-datetime-edit-day-field:focus,.dwrap input::-webkit-datetime-edit-month-field:focus,.dwrap input::-webkit-datetime-edit-year-field:focus{background:transparent;color:transparent}.dtxt{position:absolute;left:17px;top:0;bottom:0;display:flex;align-items:center;pointer-events:none;color:var(--ink)}.dtxt.ph{color:var(--ink2)}
 textarea{min-height:90px;resize:vertical}
 #app,.sheet{overflow-wrap:break-word;word-break:break-word}
 .grid2 .card .serif{font-size:clamp(19px,6vw,30px)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -244,7 +245,21 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const RM = n => 'RM' + (Number(n) || 0).toLocaleString('en-MY', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 // add months without spilling over (31 Jan + 1 month = 28/29 Feb, not 3 Mar)
 const addMonths = (iso, n) => { const [y, m, d] = iso.split('-').map(Number), t = new Date(y, m - 1 + n, 1), dim = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate(); t.setDate(Math.min(d, dim)); return isoOf(t); };
-const fmtDate = (iso, opt = {day:'numeric', month:'short', year:'numeric'}) => { if (!iso) return ''; const d = new Date(iso + 'T00:00'); return isNaN(d) ? 'No date' : d.toLocaleDateString('en-GB', opt); };
+// Full dates show as dd/mm/yyyy (weekday kept in front when asked for); short ones stay like "8 Dec".
+const p2 = n => String(n).padStart(2, '0');
+const dmy = (d, yy) => `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${yy ? String(d.getFullYear()).slice(2) : d.getFullYear()}`;
+const fmtDate = (iso, opt = {day:'numeric', month:'short', year:'numeric'}) => { if (!iso) return ''; const d = new Date(iso + 'T00:00'); if (isNaN(d)) return 'No date';
+  if (opt.day && opt.month && opt.year) return (opt.weekday ? d.toLocaleDateString('en-GB', {weekday: opt.weekday}) + ', ' : '') + dmy(d, opt.year === '2-digit');
+  return d.toLocaleDateString('en-GB', opt); };
+// Date boxes: phones show them in their own region format (often mm/dd/yyyy). Show dd/mm/yyyy on top; tapping still opens the phone's date picker.
+(() => { const desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  Object.defineProperty(HTMLInputElement.prototype, 'value', {get() { return desc.get.call(this); }, set(v) { desc.set.call(this, v); if (this._dxUp) this._dxUp(); }, configurable: true}); })();
+function dateBoxes(root) { (root || document).querySelectorAll('input[type=date]:not([data-dx])').forEach(i => { i.dataset.dx = 1;
+  const w = document.createElement('span'); w.className = 'dwrap'; if (i.style.cssText) { w.style.cssText = i.style.cssText; i.style.cssText = ''; }
+  i.parentNode.insertBefore(w, i); w.appendChild(i); const t = document.createElement('span'); t.className = 'dtxt'; t.setAttribute('aria-hidden', 'true'); w.appendChild(t);
+  i._dxUp = () => { const v = i.value, d = v ? new Date(v + 'T00:00') : null; t.textContent = d && !isNaN(d) ? dmy(d) : 'dd/mm/yyyy'; t.classList.toggle('ph', !(d && !isNaN(d))); };
+  ['input', 'change', 'blur'].forEach(e => i.addEventListener(e, i._dxUp)); i._dxUp(); }); }
+new MutationObserver(() => dateBoxes()).observe(document.documentElement, {childList: true, subtree: true});
 const daysBetween = (a, b) => Math.round((new Date(b + 'T00:00') - new Date(a + 'T00:00')) / 86400000);
 
 const DEFAULT = {
@@ -563,7 +578,7 @@ function sheet(html) { document.getElementById('sheet').innerHTML = `<div class=
   hydrateImgs();
   const f = document.querySelector('.sheet input:not([type=date]):not([type=file]),.sheet textarea'); if (f && !f.value) setTimeout(() => f.focus(), 250); }
 function closeSheet() { document.getElementById('sheet').innerHTML = ''; if (SYNC.pendingRender) { SYNC.pendingRender = false; render(); } }
-const APP_VERSION = '2026.12.08-a';
+const APP_VERSION = '2026.12.10-a';
 const val = id => (document.getElementById(id)?.value ?? '').trim();
 // numbers typed with a comma: "5,5" -> 5.5 (decimal comma), "1,000" / "12,500.50" -> thousands
 const toNum = t => { t = String(t ?? '').trim().replace(/\s|RM/gi, ''); if (/^-?\d+,\d{1,2}$/.test(t) || /^-?\d+,\d{4,}$/.test(t)) t = t.replace(',', '.'); else t = t.replace(/,/g, ''); return parseFloat(t); };
